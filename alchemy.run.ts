@@ -36,3 +36,7 @@ export default Alchemy.Stack(
     return { url: website.url }
   }),
 )
+
+export const lost = Effect.gen(function* () {
+  Effect.log('never logged')
+})
