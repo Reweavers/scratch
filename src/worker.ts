@@ -4,7 +4,7 @@ const VISITS_KEY = 'visits'
 
 const countVisit = async (env: WebsiteEnv): Promise<number> => {
   const stored = await env.VISITS.get(VISITS_KEY)
-  const visits = Number(stored ?? '0') + 1
+  const visits = Number(stored ?? '0') + 2
   await env.VISITS.put(VISITS_KEY, String(visits))
   return visits
 }
