@@ -36,3 +36,5 @@ export default Alchemy.Stack(
     return { url: website.url }
   }),
 )
+
+export const notANumber: number = 'x'
