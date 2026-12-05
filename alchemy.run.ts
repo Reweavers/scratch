@@ -5,7 +5,7 @@ import * as Layer from 'effect/Layer'
 
 import * as Cloudflare from '@alchemy.run/cloudflare'
 
-export const Visits = Cloudflare.KV.Namespace('Visits')
+export const Visits = Cloudflare.KV.Namespace('Visits').pipe(Alchemy.remote())
 
 export const Website = Cloudflare.Website.EffectUI('Website', {
   main: 'src/worker.ts',
