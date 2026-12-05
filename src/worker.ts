@@ -20,3 +20,5 @@ export default {
     return env.ASSETS.fetch(request)
   },
 }
+
+export const asserted = 1 as number
