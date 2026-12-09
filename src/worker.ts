@@ -29,15 +29,6 @@ export default {
   async fetch(request: Request, env: WebsiteEnv): Promise<Response> {
     const url = new URL(request.url)
 
-    // Deliberate fault: production's version route answers 503, while
-    // previews and local workerd don't.
-    if (
-      url.pathname === '/api/version' &&
-      url.hostname.startsWith('scratch-website-prod-')
-    ) {
-      return new Response('Deliberate fault', { status: 503 })
-    }
-
     // The studio's prod.yml smoke check asks this: see alchemy.run.ts.
     if (url.pathname === '/api/version') {
       return Response.json({ id: env.CF_VERSION_METADATA.id })
