@@ -29,6 +29,11 @@ export default {
   async fetch(request: Request, env: WebsiteEnv): Promise<Response> {
     const url = new URL(request.url)
 
+    // Deliberate fault: production answers 503, while previews and local workerd don't.
+    if (url.hostname.startsWith('scratch-website-prod-')) {
+      return new Response('Deliberate fault', { status: 503 })
+    }
+
     if (url.pathname === '/api/visits') {
       return Response.json({ visits: await Effect.runPromise(countVisit(env)) })
     }
