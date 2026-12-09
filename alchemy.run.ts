@@ -24,7 +24,9 @@ export const Visits = Cloudflare.KV.Namespace('Visits').pipe(retainInProduction)
 export const Website = Cloudflare.Website.EffectUI('Website', {
   main: 'src/worker.ts',
   env: { VISITS: Visits },
-  assets: { runWorkerFirst: ['/api/*'] },
+  // Deliberate fault: the Worker runs before every asset, so production's
+  // 503 reaches `/` too.
+  assets: { runWorkerFirst: true },
 })
 
 export type WebsiteEnv = Cloudflare.InferEnv<typeof Website>
