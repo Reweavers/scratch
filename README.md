@@ -13,3 +13,5 @@ pnpm dev
 
 - [Effect UI Documentation](https://ui.effect.website)
 - [Effect Documentation](https://effect.website)
+
+Deliberate fault: this PR is closed while its preview deploys.
