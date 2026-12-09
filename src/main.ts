@@ -7,7 +7,7 @@ const Main = Layer.unwrap(
   Effect.gen(function* () {
     const root = document.getElementById('root')
     if (root === null) {
-      return yield* Effect.die(new Error('index.html has no #root element'))
+      return yield* Effect.die(new Error('index.html lacks a #root element'))
     }
     return BrowserHost.mount(Counter, {}, root)
   }),
