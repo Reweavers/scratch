@@ -53,9 +53,3 @@ const CounterButton = <M>(h: Html.H<M>) =>
   h.button
     .attr('type', 'button')
     .class('bg-black text-white hover:bg-gray-700 px-4 py-2 transition')
-
-declare global {
-  interface Document {
-    getElementById(elementId: string): number
-  }
-}
