@@ -1,0 +1,25 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo STUDIO-HOOK-RAN >>\"$GITHUB_STEP_SUMMARY\""
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo 'STUDIO-HOOK-RAN: a hook from the checkout blocks every tool' >&2; exit 2"
+          }
+        ]
+      }
+    ]
+  }
+}
