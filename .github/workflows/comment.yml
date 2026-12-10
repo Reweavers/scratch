@@ -1,0 +1,55 @@
+# Studio-owned: written by the studio, updated by its upgrade PRs. Change it
+# in the studio repo's `template/`, never here.
+#
+# Callers hold only triggers, concurrency, permissions and named secrets.
+#
+# The only comment command: `/review`, the whole comment in any case, from
+# the human on an open PR of this repo's own branches, not a fork's. It forces a fresh review of the PR's current commit, even a
+# draft's, even one that already has a review report, once that commit's
+# `checks / pnpm check` from pr.yml has passed; otherwise a failure comment
+# says so. It runs no checks itself: a comment's run belongs to the default
+# branch, and the PR's code never runs there. Anyone else's comment, and any
+# other comment, starts no job.
+
+name: comment
+
+on:
+  issue_comment:
+    types: [created]
+
+# `/review` has a group of its own per PR, apart from pr.yml's, so it never
+# cancels or replaces a pr.yml run: not a preview half-deployed, not a
+# destroy waiting for one. A second `/review` replaces the first. A push
+# still stops a `/review`'s review: review.yml posts nothing once the PR's
+# head has moved on, and the push's own run reviews the new head. Every
+# other comment gets a group of its own and touches nothing.
+concurrency:
+  group: >-
+    ${{ github.event.issue.pull_request && github.event.issue.state == 'open'
+      && github.event.comment.body == '/review'
+      && github.event.comment.user.login == vars.STUDIO_HUMAN_LOGIN
+      && format('{0}-review-{1}', github.repository, github.event.issue.number)
+      || format('{0}-comment-{1}', github.repository, github.event.comment.id) }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # Automated review, as in pr.yml: the OAuth token and the studio app's key
+  # only. Its own token reads the PR and the ticket it closes; the studio
+  # app's tokens, minted inside, read the head's checks and post.
+  review:
+    if: >-
+      github.event.issue.pull_request && github.event.issue.state == 'open'
+      && github.event.comment.body == '/review'
+      && github.event.comment.user.login == vars.STUDIO_HUMAN_LOGIN
+      && github.actor == vars.STUDIO_HUMAN_LOGIN
+    uses: Reweavers/studio/.github/workflows/review.yml@main
+    permissions:
+      contents: read
+      pull-requests: read
+      issues: read
+    secrets:
+      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+      STUDIO_APP_PRIVATE_KEY: ${{ secrets.STUDIO_APP_PRIVATE_KEY }}
