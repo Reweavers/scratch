@@ -8,7 +8,7 @@ export default defineConfig({
       provider: 'v8',
       include: ['src/**/*.ts'],
       exclude: ['src/**/*.{test,spec}.ts'],
-      reporter: ['text', 'json-summary', 'html'],
+      // The reporters are set by the unit gate in scripts/check.sh.
     },
   },
 })
