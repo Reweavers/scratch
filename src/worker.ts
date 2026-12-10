@@ -35,7 +35,10 @@ export default {
     }
 
     if (url.pathname === '/api/visits') {
-      return Response.json({ visits: await Effect.runPromise(countVisit(env)) })
+      return Response.json({
+        visits: await Effect.runPromise(countVisit(env)),
+        at: Date.now(),
+      })
     }
 
     return env.ASSETS.fetch(request)
