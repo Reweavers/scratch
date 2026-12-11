@@ -7,6 +7,7 @@ export type CounterModel = typeof CounterModel.Type
 
 export const CounterMessage = UiSchema.TaggedEnum({
   ClickedDecrement: {},
+  ClickedDouble: {},
   ClickedIncrement: {},
   ClickedReset: {},
 })
@@ -20,6 +21,7 @@ export const Counter = Html.component({
   init: () => ({ count: 0 }),
   update: {
     ClickedDecrement: $ => $.evolve({ count: count => count - 1 }),
+    ClickedDouble: $ => $.evolve({ count: count => count * 2 }),
     ClickedIncrement: $ => $.evolve({ count: count => count + 1 }),
     ClickedReset: $ => $.evolve({ count: 0 }),
   },
@@ -45,6 +47,9 @@ export const Counter = Html.component({
             CounterButton(h)
               .on('click', CounterMessage.ClickedIncrement())
               .children('+'),
+            CounterButton(h)
+              .on('click', CounterMessage.ClickedDouble())
+              .children('×2'),
           ),
       ),
 })
