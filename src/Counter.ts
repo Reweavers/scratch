@@ -20,7 +20,7 @@ export const Counter = Html.component({
 }).make({
   init: () => ({ count: 0 }),
   update: {
-    ClickedDecrement: $ => $.evolve({ count: count => count - 1 }),
+    ClickedDecrement: $ => $.evolve({ count: count => Math.max(0, count - 1) }),
     ClickedDouble: $ => $.evolve({ count: count => count * 2 }),
     ClickedIncrement: $ => $.evolve({ count: count => count + 1 }),
     ClickedReset: $ => $.evolve({ count: 0 }),

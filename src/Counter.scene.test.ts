@@ -48,10 +48,10 @@ describe('Counter', () => {
     }),
   )
 
-  it.effect('clicking - past zero produces a negative count', () =>
+  it.effect('clicking - at zero leaves the count at zero', () =>
     Effect.gen(function* () {
       const s = yield* HtmlScene.make(Counter, {})
-      s.click(decrement).expect(count('-1')).toExist()
+      s.click(decrement).expect(count('0')).toExist()
     }),
   )
 
