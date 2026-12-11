@@ -8,11 +8,12 @@ import { Counter } from './Counter'
 
 const increment = HtmlLocator.role('button', { name: '+' })
 const decrement = HtmlLocator.role('button', { name: '-' })
+const double = HtmlLocator.role('button', { name: '×2' })
 const reset = HtmlLocator.role('button', { name: 'Reset' })
 const count = (value: string) => Locator.text(value, { exact: true })
 
 describe('Counter', () => {
-  it.effect('renders the initial count and three buttons', () =>
+  it.effect('renders the initial count and four buttons', () =>
     Effect.gen(function* () {
       const s = yield* HtmlScene.make(Counter, {})
       s.expect(count('0'))
@@ -22,6 +23,8 @@ describe('Counter', () => {
         .expect(decrement)
         .toExist()
         .expect(reset)
+        .toExist()
+        .expect(double)
         .toExist()
     }),
   )
@@ -49,6 +52,19 @@ describe('Counter', () => {
     Effect.gen(function* () {
       const s = yield* HtmlScene.make(Counter, {})
       s.click(decrement).expect(count('-1')).toExist()
+    }),
+  )
+
+  it.effect('clicking ×2 doubles the displayed count', () =>
+    Effect.gen(function* () {
+      const s = yield* HtmlScene.make(Counter, {})
+      s.given({ count: 3 })
+        .click(double)
+        .expect(count('6'))
+        .toExist()
+        .click(double)
+        .expect(count('12'))
+        .toExist()
     }),
   )
 

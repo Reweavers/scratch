@@ -39,6 +39,22 @@ describe('Counter', () => {
     }),
   )
 
+  it.effect('ClickedDouble doubles the count', () =>
+    Effect.gen(function* () {
+      const s = yield* Story.make(Counter, {})
+      s.given({ count: 21 }).send(CounterMessage.ClickedDouble())
+      assert.strictEqual(s.model.count, 42)
+    }),
+  )
+
+  it.effect('ClickedDouble keeps a negative count negative', () =>
+    Effect.gen(function* () {
+      const s = yield* Story.make(Counter, {})
+      s.given({ count: -3 }).send(CounterMessage.ClickedDouble())
+      assert.strictEqual(s.model.count, -6)
+    }),
+  )
+
   it.effect('successive Messages accumulate as expected', () =>
     Effect.gen(function* () {
       const s = yield* Story.make(Counter, {})
