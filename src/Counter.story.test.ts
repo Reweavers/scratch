@@ -23,11 +23,11 @@ describe('Counter', () => {
     }),
   )
 
-  it.effect('ClickedDecrement past zero produces a negative count', () =>
+  it.effect('ClickedDecrement at zero leaves the count at zero', () =>
     Effect.gen(function* () {
       const s = yield* Story.make(Counter, {})
       s.send(CounterMessage.ClickedDecrement())
-      assert.strictEqual(s.model.count, -1)
+      assert.strictEqual(s.model.count, 0)
     }),
   )
 
