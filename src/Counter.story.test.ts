@@ -31,6 +31,22 @@ describe('Counter', () => {
     }),
   )
 
+  it.effect('ClickedDecrementByTen subtracts ten from the count', () =>
+    Effect.gen(function* () {
+      const s = yield* Story.make(Counter, {})
+      s.given({ count: 25 }).send(CounterMessage.ClickedDecrementByTen())
+      assert.strictEqual(s.model.count, 15)
+    }),
+  )
+
+  it.effect('ClickedDecrementByTen below ten stops the count at zero', () =>
+    Effect.gen(function* () {
+      const s = yield* Story.make(Counter, {})
+      s.given({ count: 7 }).send(CounterMessage.ClickedDecrementByTen())
+      assert.strictEqual(s.model.count, 0)
+    }),
+  )
+
   it.effect('ClickedReset sets the count back to zero', () =>
     Effect.gen(function* () {
       const s = yield* Story.make(Counter, {})
