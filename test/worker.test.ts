@@ -29,36 +29,52 @@ const stageNamedOutside = Option.isSome(
 
 const stack = beforeAll(deploy(Stack))
 
-const appUrl = Effect.gen(function* () {
-  const { url } = yield* stack
-  if (url === undefined) {
-    return yield* Effect.die(new Error('The stack has no url'))
-  }
-  return url
-})
-
 afterAll.skipIf(stageNamedOutside)(destroy(Stack))
 
 const Visits = Schema.Struct({ visits: Schema.Number })
 const Version = Schema.Struct({ id: Schema.String })
 
-// NOTE: A Worker just created on workers.dev can answer 404 for some seconds,
-// on its own routes and its assets alike, before it serves at all. A 404 never
-// reached the Worker, so it counted no visit and is asked again, every 2
-// seconds for up to 30. Any other status fails at once.
+// NOTE: A Worker just created on workers.dev can answer 404 for well over a
+// minute, on its own routes and its assets alike, while its new hostname
+// reaches Cloudflare's edge; each PR's preview is a new Worker, so it meets
+// this every time (docs/research/workers-dev-404-after-deploy.md). So before
+// the tests the app and a Worker route are each asked every 5 seconds for up
+// to 2 minutes, and within a test for up to 10 seconds more. A 404 never
+// reached the Worker, so it counted no visit and is asked again. Any other
+// status fails at once.
 const isNotServingYet = (error: HttpClientError.HttpClientError) =>
   error.reason._tag === 'StatusCodeError' &&
   error.reason.response.status === 404
 
-const getOk = (url: string) =>
+// In a hook of its own, so the wait doesn't count against the deploy's or a
+// test's timeout.
+const retryUntilServing = { schedule: Schedule.spaced('5 seconds'), times: 24 }
+
+// Within a test, after the Worker has served: a short grace for an edge
+// location that hasn't caught up.
+const retryBriefly = { schedule: Schedule.spaced('2 seconds'), times: 5 }
+
+const getOk = (url: string, retry = retryBriefly) =>
   HttpClient.get(url).pipe(
     Effect.flatMap(HttpClientResponse.filterStatusOk),
-    Effect.retry({
-      while: isNotServingYet,
-      schedule: Schedule.spaced('2 seconds'),
-      times: 15,
-    }),
+    Effect.retry({ while: isNotServingYet, ...retry }),
   )
+
+// The stack's url, once it has served.
+const appUrl = beforeAll(
+  Effect.gen(function* () {
+    const { url } = yield* stack
+    if (url === undefined) {
+      return yield* Effect.die(new Error('The stack has no url'))
+    }
+    yield* getOk(url, retryUntilServing)
+    yield* getOk(`${url}/api/version`, retryUntilServing)
+    return url
+  }),
+  // Two waits of retryUntilServing's 2 minutes at most, though the second
+  // starts once the hostname serves, with time to spare.
+  { timeout: 270_000 },
+)
 
 const getVisits = (url: string) =>
   getOk(`${url}/api/visits`).pipe(
