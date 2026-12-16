@@ -25,6 +25,83 @@ const countVisit = Effect.fn('countVisit')(function* (env: WebsiteEnv) {
   return next
 })
 
+// The largest echo body read, in bytes: a message is a short string, and the
+// body is read whole to parse it, so reading stops and the request is refused
+// once a body passes this.
+const MAX_ECHO_BODY_BYTES = 64 * 1024
+
+const EchoRequest = Schema.fromJsonString(
+  Schema.Struct({ message: Schema.String }),
+)
+
+class EchoBodyTooLarge extends Schema.TaggedError<EchoBodyTooLarge>()(
+  'EchoBodyTooLarge',
+  { limit: Schema.Number },
+) {}
+
+class EchoBodyUnreadable extends Schema.TaggedError<EchoBodyUnreadable>()(
+  'EchoBodyUnreadable',
+  {},
+) {}
+
+// The body as text, read a chunk at a time so a body over the limit fails
+// without being held in memory whole.
+const readCappedText = Effect.fn('readCappedText')(function* (
+  request: Request,
+  limit: number,
+) {
+  if (request.body === null) {
+    return ''
+  }
+  const reader = request.body.getReader()
+  const decoder = new TextDecoder()
+  let text = ''
+  let size = 0
+  while (true) {
+    const chunk = yield* Effect.tryPromise({
+      try: () => reader.read(),
+      catch: () => new EchoBodyUnreadable(),
+    })
+    if (chunk.done) {
+      return text + decoder.decode()
+    }
+    size += chunk.value.byteLength
+    if (size > limit) {
+      yield* Effect.promise(() => reader.cancel())
+      return yield* new EchoBodyTooLarge({ limit })
+    }
+    text += decoder.decode(chunk.value, { stream: true })
+  }
+})
+
+const echo = Effect.fn('echo')(
+  function* (request: Request) {
+    const body = yield* readCappedText(request, MAX_ECHO_BODY_BYTES)
+    const { message } = yield* Schema.decodeEffect(EchoRequest)(body)
+    return Response.json({ echo: message })
+  },
+  Effect.catchTags({
+    SchemaError: () =>
+      Effect.succeed(
+        Response.json(
+          { error: 'The body must be JSON with a string message' },
+          { status: 400 },
+        ),
+      ),
+    EchoBodyUnreadable: () =>
+      Effect.succeed(
+        Response.json({ error: 'The body could not be read' }, { status: 400 }),
+      ),
+    EchoBodyTooLarge: ({ limit }) =>
+      Effect.succeed(
+        Response.json(
+          { error: `The body must be at most ${limit} bytes` },
+          { status: 413 },
+        ),
+      ),
+  }),
+)
+
 export default {
   async fetch(request: Request, env: WebsiteEnv): Promise<Response> {
     const url = new URL(request.url)
@@ -36,6 +113,16 @@ export default {
 
     if (url.pathname === '/api/visits') {
       return Response.json({ visits: await Effect.runPromise(countVisit(env)) })
+    }
+
+    if (url.pathname === '/api/echo') {
+      if (request.method !== 'POST') {
+        return Response.json(
+          { error: 'Use POST' },
+          { status: 405, headers: { Allow: 'POST' } },
+        )
+      }
+      return Effect.runPromise(echo(request))
     }
 
     return env.ASSETS.fetch(request)
