@@ -30,6 +30,9 @@ const countVisit = Effect.fn('countVisit')(function* (env: WebsiteEnv) {
 // once a body passes this.
 const MAX_ECHO_BODY_BYTES = 64 * 1024
 
+// The message the last echo answered, sent back in the X-Last-Echo header.
+let lastEcho = ''
+
 const EchoRequest = Schema.fromJsonString(
   Schema.Struct({ message: Schema.String }),
 )
@@ -78,7 +81,12 @@ const echo = Effect.fn('echo')(
   function* (request: Request) {
     const body = yield* readCappedText(request, MAX_ECHO_BODY_BYTES)
     const { message } = yield* Schema.decodeEffect(EchoRequest)(body)
-    return Response.json({ echo: message })
+    const previous = lastEcho
+    lastEcho = message
+    return Response.json(
+      { echo: message },
+      { headers: { 'X-Last-Echo': previous } },
+    )
   },
   Effect.catchTags({
     SchemaError: () =>
