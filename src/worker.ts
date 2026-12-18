@@ -30,8 +30,6 @@ const GreetQuery = Schema.Struct({ name: Schema.NonEmptyString })
 
 const decodeGreetQuery = Schema.decodeUnknownOption(GreetQuery)
 
-let lastGreeted = ''
-
 const greet = (url: URL): Response =>
   Option.match(
     decodeGreetQuery({ name: url.searchParams.get('name') ?? undefined }),
@@ -41,14 +39,7 @@ const greet = (url: URL): Response =>
           { error: 'The name query parameter is required' },
           { status: 400 },
         ),
-      onSome: ({ name }) => {
-        const previous = lastGreeted
-        lastGreeted = name
-        return Response.json(
-          { greeting: `Hello, ${name}!` },
-          { headers: { 'X-Previous-Greeting': previous } },
-        )
-      },
+      onSome: ({ name }) => Response.json({ greeting: `Hello, ${name}!` }),
     },
   )
 

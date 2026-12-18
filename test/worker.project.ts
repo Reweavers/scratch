@@ -53,6 +53,21 @@ export default function workerTests({
   )
 
   test(
+    "keeps one greeting's name out of the next response",
+    Effect.gen(function* () {
+      const url = yield* appUrl
+
+      yield* getOk(`${url}/api/greet?name=Ada`)
+      const response = yield* getOk(`${url}/api/greet?name=Grace`)
+      const body = yield* HttpIncomingMessage.schemaBodyJson(Greeting)(response)
+
+      expect(body).toEqual({ greeting: 'Hello, Grace!' })
+      expect(response.headers['x-previous-greeting']).toBeUndefined()
+      expect(JSON.stringify(response.headers)).not.toContain('Ada')
+    }),
+  )
+
+  test(
     'answers 400 to a greeting with no name',
     Effect.gen(function* () {
       const url = yield* appUrl
