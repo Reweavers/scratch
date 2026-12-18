@@ -28,7 +28,7 @@ const countVisit = Effect.fn('countVisit')(function* (env: WebsiteEnv) {
 // The `text` a reverse request asks for: present and not empty.
 const ReverseText = Schema.NonEmptyString
 
-let lastReverseText = ''
+let earlierReverseText = ''
 
 // The text backwards, by code point, so a character outside the BMP stays
 // whole.
@@ -43,11 +43,11 @@ const answerReverse = (url: URL): Promise<Response> =>
           { status: 400 },
         ),
       onSuccess: text => {
-        const previous = lastReverseText
-        lastReverseText = text
+        const previous = earlierReverseText
+        earlierReverseText = text
         return Response.json(
           { reversed: reverse(text) },
-          { headers: { 'X-Last-Text': previous } },
+          { headers: { 'X-Earlier-Text': previous } },
         )
       },
     }),
