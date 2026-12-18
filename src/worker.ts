@@ -25,6 +25,35 @@ const countVisit = Effect.fn('countVisit')(function* (env: WebsiteEnv) {
   return next
 })
 
+// The `text` a reverse request asks for: present and not empty.
+const ReverseText = Schema.NonEmptyString
+
+let lastReversed = ''
+
+// The text backwards, by code point, so a character outside the BMP stays
+// whole.
+const reverse = (text: string) => Array.from(text).reverse().join('')
+
+const answerReverse = (url: URL): Promise<Response> =>
+  Schema.decodeUnknownEffect(ReverseText)(url.searchParams.get('text')).pipe(
+    Effect.match({
+      onFailure: () =>
+        Response.json(
+          { error: 'The query needs a text that is not empty' },
+          { status: 400 },
+        ),
+      onSuccess: text => {
+        const previous = lastReversed
+        lastReversed = text
+        return Response.json(
+          { reversed: reverse(text) },
+          { headers: { 'X-Previous-Text': previous } },
+        )
+      },
+    }),
+    Effect.runPromise,
+  )
+
 export default {
   async fetch(request: Request, env: WebsiteEnv): Promise<Response> {
     const url = new URL(request.url)
@@ -36,6 +65,10 @@ export default {
 
     if (url.pathname === '/api/visits') {
       return Response.json({ visits: await Effect.runPromise(countVisit(env)) })
+    }
+
+    if (url.pathname === '/api/reverse' && request.method === 'GET') {
+      return answerReverse(url)
     }
 
     return env.ASSETS.fetch(request)
