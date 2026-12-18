@@ -1,4 +1,4 @@
-import { Effect, Schema } from 'effect'
+import { Effect, Option, Schema } from 'effect'
 
 import type { WebsiteEnv } from '../alchemy.run'
 
@@ -25,6 +25,33 @@ const countVisit = Effect.fn('countVisit')(function* (env: WebsiteEnv) {
   return next
 })
 
+// The query `GET /api/greet` reads: a name that isn't empty.
+const GreetQuery = Schema.Struct({ name: Schema.NonEmptyString })
+
+const decodeGreetQuery = Schema.decodeUnknownOption(GreetQuery)
+
+let lastGreeted = ''
+
+const greet = (url: URL): Response =>
+  Option.match(
+    decodeGreetQuery({ name: url.searchParams.get('name') ?? undefined }),
+    {
+      onNone: () =>
+        Response.json(
+          { error: 'The name query parameter is required' },
+          { status: 400 },
+        ),
+      onSome: ({ name }) => {
+        const previous = lastGreeted
+        lastGreeted = name
+        return Response.json(
+          { greeting: `Hello, ${name}!` },
+          { headers: { 'X-Previous-Greeting': previous } },
+        )
+      },
+    },
+  )
+
 export default {
   async fetch(request: Request, env: WebsiteEnv): Promise<Response> {
     const url = new URL(request.url)
@@ -36,6 +63,10 @@ export default {
 
     if (url.pathname === '/api/visits') {
       return Response.json({ visits: await Effect.runPromise(countVisit(env)) })
+    }
+
+    if (url.pathname === '/api/greet' && request.method === 'GET') {
+      return greet(url)
     }
 
     return env.ASSETS.fetch(request)
