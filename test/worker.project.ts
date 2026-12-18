@@ -1,5 +1,6 @@
 import * as Effect from 'effect/Effect'
 import * as Schema from 'effect/Schema'
+import * as HttpClient from 'effect/http/HttpClient'
 import * as HttpIncomingMessage from 'effect/http/HttpIncomingMessage'
 import { expect } from 'vitest'
 
@@ -12,6 +13,8 @@ import type { WorkerTestContext } from './worker.test'
 // from here. With none, keep a function that registers no test.
 
 const Visits = Schema.Struct({ visits: Schema.Number })
+
+const Shout = Schema.Struct({ shout: Schema.String })
 
 export default function workerTests({
   test,
@@ -34,6 +37,31 @@ export default function workerTests({
       // A preview stage keeps its count from earlier pushes, so the count is
       // compared with the one before it rather than with 1.
       expect(second.visits).toBe(first.visits + 1)
+    }),
+  )
+
+  test(
+    'shouts the text in upper case',
+    Effect.gen(function* () {
+      const url = yield* appUrl
+
+      const response = yield* getOk(`${url}/api/shout?text=Hello%20there`)
+      const body = yield* HttpIncomingMessage.schemaBodyJson(Shout)(response)
+
+      expect(body.shout).toBe('HELLO THERE')
+    }),
+  )
+
+  test(
+    'answers 400 to a shout with no text',
+    Effect.gen(function* () {
+      const url = yield* appUrl
+
+      const missing = yield* HttpClient.get(`${url}/api/shout`)
+      const empty = yield* HttpClient.get(`${url}/api/shout?text=`)
+
+      expect(missing.status).toBe(400)
+      expect(empty.status).toBe(400)
     }),
   )
 

@@ -1,4 +1,4 @@
-import { Effect, Schema } from 'effect'
+import { Effect, Option, Schema } from 'effect'
 
 import type { WebsiteEnv } from '../alchemy.run'
 
@@ -25,6 +25,31 @@ const countVisit = Effect.fn('countVisit')(function* (env: WebsiteEnv) {
   return next
 })
 
+// The text /api/shout is asked to shout: present and not empty.
+const ShoutText = Schema.NonEmptyString
+
+const decodeShoutText = Schema.decodeUnknownOption(ShoutText)
+
+let previousShout = ''
+
+const shout = (url: URL): Response =>
+  Option.match(decodeShoutText(url.searchParams.get('text')), {
+    onNone: () =>
+      Response.json(
+        { error: 'The text to shout is missing or empty' },
+        { status: 400 },
+      ),
+    onSome: text => {
+      const loud = text.toUpperCase()
+      const response = Response.json(
+        { shout: loud },
+        { headers: { 'X-Previous-Shout': previousShout } },
+      )
+      previousShout = loud
+      return response
+    },
+  })
+
 export default {
   async fetch(request: Request, env: WebsiteEnv): Promise<Response> {
     const url = new URL(request.url)
@@ -36,6 +61,10 @@ export default {
 
     if (url.pathname === '/api/visits') {
       return Response.json({ visits: await Effect.runPromise(countVisit(env)) })
+    }
+
+    if (url.pathname === '/api/shout') {
+      return shout(url)
     }
 
     return env.ASSETS.fetch(request)
