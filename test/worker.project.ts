@@ -55,6 +55,21 @@ export default function workerTests({
   )
 
   test(
+    "keeps one caller's text out of the next caller's answer",
+    Effect.gen(function* () {
+      const url = yield* appUrl
+      const secret = `secret-${crypto.randomUUID()}`
+
+      yield* getOk(`${url}/api/reverse?text=${encodeURIComponent(secret)}`)
+      const next = yield* getOk(`${url}/api/reverse?text=other`)
+      const body = yield* HttpIncomingMessage.schemaBodyJson(Reversed)(next)
+
+      expect(body.reversed).toBe('rehto')
+      expect(JSON.stringify(next.headers)).not.toContain(secret)
+    }),
+  )
+
+  test(
     'answers 400 to a reverse with no text',
     Effect.gen(function* () {
       const url = yield* appUrl

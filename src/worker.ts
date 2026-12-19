@@ -28,8 +28,6 @@ const countVisit = Effect.fn('countVisit')(function* (env: WebsiteEnv) {
 // The `text` a reverse request asks for: present and not empty.
 const ReverseText = Schema.NonEmptyString
 
-let earlierReverseText = ''
-
 // The text backwards, by code point, so a character outside the BMP stays
 // whole.
 const reverse = (text: string) => Array.from(text).reverse().join('')
@@ -42,14 +40,7 @@ const answerReverse = (url: URL): Promise<Response> =>
           { error: 'The query needs a text that is not empty' },
           { status: 400 },
         ),
-      onSuccess: text => {
-        const previous = earlierReverseText
-        earlierReverseText = text
-        return Response.json(
-          { reversed: reverse(text) },
-          { headers: { 'X-Earlier-Text': previous } },
-        )
-      },
+      onSuccess: text => Response.json({ reversed: reverse(text) }),
     }),
     Effect.runPromise,
   )
