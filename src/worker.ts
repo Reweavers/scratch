@@ -31,7 +31,10 @@ export default {
 
     // The studio's prod.yml smoke check asks this: see alchemy.run.ts.
     if (url.pathname === '/api/version') {
-      return Response.json({ id: env.CF_VERSION_METADATA.id })
+      return Response.json({
+        id: env.CF_VERSION_METADATA.id,
+        commit: env.STUDIO_COMMIT,
+      })
     }
 
     if (url.pathname === '/api/visits') {

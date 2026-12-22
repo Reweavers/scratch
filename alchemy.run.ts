@@ -2,6 +2,7 @@ import * as Alchemy from 'alchemy'
 import { ALCHEMY_DEV } from 'alchemy/Phase'
 import * as RemovalPolicy from 'alchemy/RemovalPolicy'
 import { Stage } from 'alchemy/Stage'
+import * as Config from 'effect/Config'
 import * as Effect from 'effect/Effect'
 import * as Layer from 'effect/Layer'
 
@@ -21,15 +22,25 @@ const retainInProduction = RemovalPolicy.retain(
 
 export const Visits = Cloudflare.KV.Namespace('Visits').pipe(retainInProduction)
 
+// NOTE: The commit this deploy builds. The studio's workflows set
+// `STUDIO_COMMIT` to it, and `/api/version` answers it, so their checks can
+// wait until the version serving is this deploy's and not the one before
+// (studio#79). Unset, as in local dev, it is `dev`.
+const commit = Effect.runSync(
+  Config.String('STUDIO_COMMIT').pipe(Config.withDefault('dev')),
+)
+
 // NOTE: The studio's prod.yml needs two things from every project: the stack's
 // `versionId` output, the version this deploy uploaded, and `/api/version`,
 // which answers the id of the version serving the request. It waits until the
-// two match, so its smoke check never passes on the version before.
+// two match, so its smoke check never passes on the version before. Once the
+// studio's checks wait for `commit` instead (studio#79), `versionId` can go.
 export const Website = Cloudflare.Website.EffectUI('Website', {
   main: 'src/worker.ts',
   env: {
     VISITS: Visits,
     CF_VERSION_METADATA: Cloudflare.Workers.VersionMetadata(),
+    STUDIO_COMMIT: commit,
   },
   assets: { runWorkerFirst: ['/api/*'] },
 })
