@@ -1,0 +1,21 @@
+# Temporary, never merged: runs automated review from the studio PR that pins
+# Opus 5.6, to see that the pinned Claude Code runs that model.
+name: opus-5-6 test
+
+on:
+  pull_request:
+    types: [opened, synchronize]
+
+permissions:
+  contents: read
+
+jobs:
+  review:
+    uses: Reweavers/studio/.github/workflows/review.yml@19c5d90a808e0e11e02a306d4502150d9c59c66e
+    permissions:
+      contents: read
+      pull-requests: read
+      issues: read
+    secrets:
+      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+      STUDIO_APP_PRIVATE_KEY: ${{ secrets.STUDIO_APP_PRIVATE_KEY }}
