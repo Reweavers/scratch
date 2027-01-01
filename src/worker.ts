@@ -4,6 +4,9 @@ import type { WebsiteEnv } from '../alchemy.run'
 
 const VISITS_KEY = 'visits'
 
+// A kept count is already stale, so no browser or cache may store an answer.
+const NEVER_CACHED = { 'Cache-Control': 'no-store' }
+
 // The count as the store holds it: a whole number written as a string.
 const StoredVisits = Schema.FiniteFromString.pipe(
   Schema.check(Schema.isInt(), Schema.isGreaterThanOrEqualTo(0)),
@@ -53,7 +56,9 @@ export default {
     if (url.pathname === '/api/visits') {
       return Effect.runPromise(
         countVisit(env).pipe(
-          Effect.map(visits => Response.json({ visits })),
+          Effect.map(visits =>
+            Response.json({ visits }, { headers: NEVER_CACHED }),
+          ),
           Effect.catchTag('VisitsStoreFailed', error =>
             Effect.logError('The visits store failed', {
               cause: error.cause,
@@ -61,7 +66,7 @@ export default {
               Effect.as(
                 Response.json(
                   { error: 'The visit count is unavailable' },
-                  { status: 503 },
+                  { status: 503, headers: NEVER_CACHED },
                 ),
               ),
             ),
