@@ -18,13 +18,16 @@ export default function workerTests({
   appUrl,
   getOk,
 }: WorkerTestContext): void {
+  // Every GET of /api/visits writes the one key, and KV takes about one
+  // write a second to a key, so the tests make no more than these two.
   const getVisits = Effect.fn('getVisits')(function* (url: string) {
     const response = yield* getOk(`${url}/api/visits`)
-    return yield* HttpIncomingMessage.schemaBodyJson(Visits)(response)
+    const body = yield* HttpIncomingMessage.schemaBodyJson(Visits)(response)
+    return { response, visits: body.visits }
   })
 
   test(
-    'counts each visit',
+    'counts each visit, in an answer that is never cached',
     Effect.gen(function* () {
       const url = yield* appUrl
 
@@ -34,20 +37,8 @@ export default function workerTests({
       // A preview stage keeps its count from earlier pushes, so the count is
       // compared with the one before it rather than with 1.
       expect(second.visits).toBe(first.visits + 1)
-    }),
-  )
-
-  test(
-    'answers the count with no-store, so it is never cached',
-    Effect.gen(function* () {
-      const url = yield* appUrl
-
-      const response = yield* getOk(`${url}/api/visits`)
-
-      expect(response.status).toBe(200)
-      expect(response.headers['cache-control']).toBe('no-store')
-      const body = yield* HttpIncomingMessage.schemaBodyJson(Visits)(response)
-      expect(body.visits).toBeGreaterThan(0)
+      expect(second.response.status).toBe(200)
+      expect(second.response.headers['cache-control']).toBe('no-store')
     }),
   )
 
