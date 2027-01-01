@@ -32,7 +32,7 @@ const Unavailable = Schema.Struct({ error: Schema.String })
 
 it.effect('answers a failing store with a 503 that is never cached', () =>
   Effect.gen(function* () {
-    const response = yield* Effect.promise(() =>
+    const response = yield* Effect.tryPromise(() =>
       worker.fetch(
         new Request('https://example.com/api/visits'),
         failingStoreEnv,
@@ -41,7 +41,7 @@ it.effect('answers a failing store with a 503 that is never cached', () =>
 
     expect(response.status).toBe(503)
     expect(response.headers.get('Cache-Control')).toBe('no-store')
-    const body = yield* Effect.promise(() => response.json()).pipe(
+    const body = yield* Effect.tryPromise(() => response.json()).pipe(
       Effect.flatMap(Schema.decodeUnknownEffect(Unavailable)),
     )
     expect(body).toEqual({ error: 'The visit count is unavailable' })
