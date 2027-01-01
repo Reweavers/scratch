@@ -38,6 +38,20 @@ export default function workerTests({
   )
 
   test(
+    'answers the count with no-store, so it is never cached',
+    Effect.gen(function* () {
+      const url = yield* appUrl
+
+      const response = yield* getOk(`${url}/api/visits`)
+
+      expect(response.status).toBe(200)
+      expect(response.headers['cache-control']).toBe('no-store')
+      const body = yield* HttpIncomingMessage.schemaBodyJson(Visits)(response)
+      expect(body.visits).toBeGreaterThan(0)
+    }),
+  )
+
+  test(
     'serves the app page',
     Effect.gen(function* () {
       const url = yield* appUrl
